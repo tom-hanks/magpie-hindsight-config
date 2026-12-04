@@ -3,11 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "main": "./index.js",
   "description": "Configure Hindsight's LLM routing from inside magpie",
   "magpie": {
     "name": "Hindsight",
     "icon": "assets/icon.svg",
-    "summary": "配置 Hindsight 记忆库的模型（主 + 备），改完一键重启 daemon",
+    "summary": {
+      "en": "Configure Hindsight memory library's LLM routing from inside magpie",
+      "zh": "配置 Hindsight 记忆库的模型（主 + 备），改完一键重启 daemon"
+    },
     "page": {
       "title": "Hindsight",
       "titles": { "zh": "Hindsight 模型", "zh-TW": "Hindsight 模型" },
