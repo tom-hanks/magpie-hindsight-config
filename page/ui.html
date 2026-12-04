@@ -21,36 +21,46 @@
   .mono{font-family:var(--mono);font-size:12.5px}
   .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:1px}
   .dot.ok{background:var(--ok)} .dot.bad{background:var(--bad)} .dot.warn{background:var(--warn)}
-  .banner{border-radius:8px;padding:10px 13px;margin-bottom:12px;font-size:13px;display:none}
+  .dot.spin{background:var(--accent);animation:pulse 1s infinite}
+  @keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
+
+  .banner{border-radius:8px;padding:10px 13px;margin-bottom:12px;font-size:13px;display:none;line-height:1.5}
   .banner.show{display:block}
   .banner.warn{background:rgba(255,184,107,.1);border:1px solid rgba(255,184,107,.35);color:#ffd7a8}
-  .banner.err{background:rgba(255,123,114,.1);border:1px solid rgba(255,123,114,.35);color:#ffc3bf}
+  .banner.err{background:rgba(255,123,114,.12);border:1px solid rgba(255,123,114,.4);color:#ffc3bf}
+  .banner.info{background:rgba(124,199,255,.1);border:1px solid rgba(124,199,255,.35);color:#c7e6ff}
+  .banner.ok{background:rgba(93,220,140,.1);border:1px solid rgba(93,220,140,.35);color:#a8ecc4}
+
   label{display:block;font-size:12.5px;color:var(--dim);margin:14px 0 6px}
   input{width:100%;padding:8px 10px;border-radius:7px;border:1px solid var(--line);
         background:#121216;color:var(--fg);font-family:var(--mono);font-size:12.5px}
   input:focus{outline:none;border-color:var(--accent)}
-  .btns{display:flex;gap:9px;margin-top:16px;flex-wrap:wrap}
+  input:disabled{opacity:.55;cursor:not-allowed}
+  .btns{display:flex;gap:9px;margin-top:16px;flex-wrap:wrap;align-items:center}
   button{padding:8px 15px;border-radius:7px;border:1px solid var(--line);background:#26262e;
-         color:var(--fg);font-size:13px;cursor:pointer;font-family:inherit}
+         color:var(--fg);font-size:13px;cursor:pointer;font-family:inherit;transition:border-color .15s,background .15s}
   button:hover:not(:disabled){border-color:var(--accent)}
-  button:disabled{opacity:.45;cursor:default}
+  button:disabled{opacity:.45;cursor:not-allowed}
   button.primary{background:var(--accent);border-color:var(--accent);color:#0d1014;font-weight:600}
-  button.danger{border-color:rgba(255,123,114,.6);background:rgba(255,123,114,.14);color:#ffb3ad}
+  button.danger{border-color:rgba(255,123,114,.6);background:rgba(255,123,114,.16);color:#ffb3ad;font-weight:600}
+  button.working{border-color:var(--accent);color:var(--accent);background:#1b2531}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   @media(max-width:720px){.grid{grid-template-columns:1fr}}
   pre{margin:8px 0 0;padding:10px;background:#121216;border-radius:7px;border:1px solid var(--line);
       font-family:var(--mono);font-size:11.5px;color:#b9b9c6;white-space:pre-wrap;word-break:break-all;max-height:200px;overflow:auto}
   .tag{font-size:11px;padding:1px 7px;border-radius:20px;border:1px solid var(--line);color:var(--dim)}
   .tag.live{border-color:rgba(93,220,140,.4);color:#9de8bb}
+  .tag.stale{border-color:rgba(255,184,107,.5);color:#ffd7a8}
   .muted{color:var(--dim)}
+  .pending{color:var(--warn) !important}
 
-  /* 记忆库卡片 */
   .bankhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
   .addr{display:flex;flex-direction:column;gap:3px}
   .addr .k{min-width:0}
   .link{color:var(--accent);font-family:var(--mono);font-size:12.5px;cursor:pointer;
         text-decoration:none;border-bottom:1px dashed rgba(124,199,255,.45);padding-bottom:1px}
   .link:hover{border-bottom-color:var(--accent);color:#a9dbff}
+  .link.off{color:var(--dim);border-bottom-color:var(--line);cursor:default}
   .addrgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
   @media(max-width:720px){.addrgrid{grid-template-columns:1fr}}
   .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding-top:12px;border-top:1px solid var(--line)}
@@ -60,7 +70,6 @@
   .stat.warn b{color:var(--warn)}
   .stat.bad b{color:var(--bad)}
 
-  /* 备份列表 */
   .baklist{margin-top:8px;max-height:190px;overflow:auto;border:1px solid var(--line);border-radius:7px}
   .bak{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;font-family:var(--mono);
        font-size:11.5px;color:#c3c3d0;border-bottom:1px solid rgba(46,46,56,.6)}
@@ -70,7 +79,6 @@
   .bak .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .bak .s{color:var(--dim);flex:none}
 
-  /* 可搜索下拉：datalist 在 WKWebView 里基本不可用，自己做 */
   .picker{position:relative}
   .menu{position:absolute;left:0;right:0;top:calc(100% + 4px);max-height:300px;overflow:auto;
         background:#121216;border:1px solid var(--line);border-radius:8px;z-index:20;display:none;
@@ -95,27 +103,31 @@
 <div class="card">
   <div class="bankhead">
     <strong>记忆库 hermes</strong>
-    <span id="bankHealth"></span>
+    <span id="bankHealth"><span class="dot warn"></span>正在连接本地服务…</span>
     <span class="mono muted" id="pidLine" style="margin-left:auto"></span>
   </div>
   <div class="addrgrid">
     <div class="addr">
       <span class="k">API 地址（daemon）</span>
-      <span class="link" id="apiLink">—</span>
+      <span class="link off" id="apiLink">—</span>
     </div>
     <div class="addr">
       <span class="k">网页版（Control Plane）</span>
-      <span class="link" id="uiLink">—</span>
+      <span class="link off" id="uiLink">—</span>
     </div>
   </div>
-  <div class="stats" id="stats"></div>
+  <div class="stats" id="stats"><div class="stat"><b>—</b><span>读取中</span></div></div>
   <div class="muted" style="font-size:11px;margin-top:10px" id="statsNote"></div>
 </div>
 
 <!-- 模型 -->
 <div class="grid">
   <div class="card">
-    <div class="row"><strong>主模型 default</strong><span class="tag live" id="liveTag">当前生效</span></div>
+    <div class="row">
+      <strong>主模型 default</strong>
+      <span class="tag live" id="liveTag" style="display:none">当前生效</span>
+      <span class="tag stale" id="staleTag" style="display:none">已改，待重启</span>
+    </div>
     <div class="row" style="margin-top:8px"><span class="k">文件里</span><span id="fileModel" class="mono">—</span></div>
     <div class="row" style="margin-top:4px"><span class="k">实际生效</span><span id="liveModel" class="mono muted">—</span></div>
     <div class="row" style="margin-top:4px"><span class="k">端点</span><span id="apiBase" class="mono muted">—</span></div>
@@ -138,7 +150,7 @@
       <strong>配置文件备份</strong>
       <span class="muted" style="font-size:11.5px" id="bakCount">—</span>
     </div>
-    <div class="baklist" id="bakList"></div>
+    <div class="baklist" id="bakList"><div class="bak"><span class="n muted">读取中…</span></div></div>
     <div class="muted" style="font-size:11px;margin-top:8px">
       每次改配置前自动存一份在 <span class="mono">~/.hindsight/profiles/</span>。
     </div>
@@ -150,21 +162,75 @@
   <button id="test">测试抽取</button>
   <button id="openUi">打开网页版</button>
   <button id="reload">刷新</button>
+  <span class="muted" id="ver" style="margin-left:auto;font-size:11px"></span>
 </div>
 
 <pre id="out">就绪。</pre>
 
 <script>
+/* 服务端渲染时会把 BUILD 占位符换成 ui.html 的 mtime —— 用它判断自己是不是旧版本 */
+const BUILD = '__BUILD__';
 const $ = s => document.querySelector(s);
+const buildLabel = t => {
+  const n = Number(t);
+  if (!n) return String(t);
+  return new Date(n).toLocaleString('zh-CN',
+    { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(/\//g, '-');
+};
+$('#ver').textContent = 'v ' + buildLabel(BUILD);
+let selfReloaded = false;
+
+/* 四种颜色：info 进行中 / ok 成功 / warn 需要注意 / err 失败 */
 const banner = (msg, kind) => {
   const b = $('#banner');
   if (!msg) { b.className = 'banner'; b.textContent = ''; return; }
-  b.className = 'banner show ' + (kind || 'warn');
+  b.className = 'banner show ' + (kind || 'info');
   b.textContent = msg;
 };
 
-let state = null, restarting = false, okLoads = 0;
+// ---------- 忙状态：一个按钮一个 key，防重复点击 + 执行中反馈 ----------
+const BTN   = { apply: '#apply', test: '#test', reload: '#reload', openUi: '#openUi' };
+const LABEL = { apply: '应用并重启 daemon', test: '测试抽取', reload: '刷新', openUi: '打开网页版' };
+const busy  = { apply: false, test: false, reload: false, openUi: false };
+
+function setBusy(k, on, label, danger) {
+  busy[k] = on;
+  const b = $(BTN[k]);
+  b.disabled = on;
+  b.textContent = on ? (label || LABEL[k] + '…') : LABEL[k];
+  b.classList.toggle('working', on && !danger);
+  if (!on) b.classList.remove('danger', 'working');
+}
+
+let state = null, restarting = false, okLoads = 0, lastErr = null;
 let MODELS = [], shown = [], cursor = 0;
+let armed = false, armTimer = null, armTick = null;
+
+const normalize = m => String(m || '').replace(/^openai\//, '');
+function currentModel() {
+  const f = state && state.file && (state.file.members || []).find(x => x.name === 'default');
+  return f ? f.model : '';
+}
+/* 唯一判定：填了值、和当前不同、没在忙 */
+function canApply() {
+  const v = $('#pick').value.trim();
+  if (!v || busy.apply || restarting) return false;
+  const cur = normalize(currentModel());
+  return !cur || normalize(v) !== cur;
+}
+function refreshApplyState() {
+  if (busy.apply) return;
+  $('#apply').disabled = !canApply();
+  if (armed) return;                       // 确认态由 armTick 控制文案
+  const v = $('#pick').value.trim();
+  const cur = normalize(currentModel());
+  if (!v) return;
+  if (cur && normalize(v) === cur) {
+    $('#modelHint').textContent = '这就是当前在用的模型，不用改';
+  } else {
+    $('#modelHint').textContent = '将改为 ' + v + ' —— 点「应用并重启 daemon」生效';
+  }
+}
 
 function fmtDate(s, withYear) {
   if (!s) return '—';
@@ -174,7 +240,7 @@ function fmtDate(s, withYear) {
   if (withYear) o.year = 'numeric';
   return d.toLocaleString('zh-CN', o).replace(/\//g, '-');
 }
-const fmtNum = n => (typeof n === 'number' ? n.toLocaleString('en-US') : '—');
+const fmtNum  = n => (typeof n === 'number' ? n.toLocaleString('en-US') : '—');
 const fmtSize = b => (typeof b !== 'number' ? '—' : b >= 1024 ? (b / 1024).toFixed(1) + ' KB' : b + ' B');
 
 // ---------- 模型索引 ----------
@@ -217,7 +283,7 @@ function pickItem(i) {
   if (!x) return;
   $('#pick').value = x.id;
   closeMenu();
-  $('#apply').disabled = !x.id || restarting;
+  refreshApplyState();
 }
 function moveCursor(d) {
   if (!$('#menu').classList.contains('show')) return;
@@ -228,22 +294,24 @@ function moveCursor(d) {
   if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest' });
 }
 
-// ---------- 打开外部地址：sandbox 没有 allow-popups，交给服务端 open ----------
+// ---------- 打开外部地址（sandbox 无 allow-popups，交服务端 open）----------
 async function openUrl(u) {
-  if (!u) return;
+  if (!u) return false;
   try {
     const r = await fetch('/api/open', {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ url: u }),
     }).then(r => r.json());
     $('#out').textContent = r.ok ? '已在浏览器打开：' + r.opened : '打开失败：' + r.error;
+    return !!r.ok;
   } catch (e) {
     $('#out').textContent = '打开失败：' + e.message;
+    return false;
   }
 }
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-open]');
-  if (el && el.dataset.open) { e.preventDefault(); openUrl(el.dataset.open); }
+  if (el && el.dataset.open && !busy.openUi) { e.preventDefault(); openUrl(el.dataset.open); }
 });
 
 // ---------- 加载 ----------
@@ -255,25 +323,52 @@ async function load() {
     ]);
     state = st;
     okLoads++;
+    lastErr = null;
 
-    // 记忆库
+    /* 自愈：服务端 ui.html 比我这版新 → 自动 reload。
+       magpie 的 page frame 会一直缓存旧文档，不做这一步用户看到的永远是老界面。
+       只自动刷一次，第二次仍不一致就退化成提示，避免死循环。 */
+    if (st.uiBuild && String(st.uiBuild) !== String(BUILD)) {
+      if (!selfReloaded) {
+        selfReloaded = true;
+        $('#out').textContent = '检测到界面有新版本，正在自动刷新…';
+        // sandbox 里 location.reload() 会被忽略；导航到自己（换 URL）是允许的，
+        // 带个时间戳参数确保拿到新文档，而不是命中缓存。
+        setTimeout(() => {
+          const u = new URL(location.href);
+          u.searchParams.set('_b', String(Date.now()));
+          location.replace(u.toString());
+        }, 250);
+        return;
+      }
+      banner('界面可能有新版本（当前 v ' + buildLabel(BUILD) + '，服务端 v ' + buildLabel(st.uiBuild) + '），手动刷新一次。', 'warn');
+    }
+
+    // --- 记忆库 ---
     const h = st.daemon.health || {};
     const healthy = h.status === 'healthy' && h.database === 'connected';
-    $('#bankHealth').innerHTML = '<span class="dot ' + (healthy ? 'ok' : (restarting ? 'warn' : 'bad')) + '"></span>' +
-      (healthy ? 'daemon 健康 · 数据库已连接' : (restarting ? '重启中…' : '异常：' + (h.status || 'unreachable')));
-    $('#pidLine').textContent = st.daemon.pid ? 'PID ' + st.daemon.pid + (st.daemon.startedAt ? ' · ' + st.daemon.startedAt : '') : '';
+    const cls = healthy ? 'ok' : (restarting ? 'spin' : 'bad');
+    $('#bankHealth').innerHTML = '<span class="dot ' + cls + '"></span>' +
+      (healthy ? 'daemon 健康 · 数据库已连接'
+              : (restarting ? 'daemon 重启中…' : '异常：' + (h.status || 'unreachable')));
+    $('#pidLine').textContent = st.daemon.pid
+      ? 'PID ' + st.daemon.pid + (st.daemon.startedAt ? ' · ' + st.daemon.startedAt : '') : '';
 
     const bk = st.bank || {};
     const apiUrl = bk.apiUrl || '';
     $('#apiLink').textContent = apiUrl ? apiUrl + '  ↗' : '—';
     $('#apiLink').dataset.open = apiUrl;
+    $('#apiLink').classList.toggle('off', !apiUrl);
     $('#uiLink').textContent = bk.uiAlive ? 'Control Plane  ↗' : 'Control Plane（没在跑）';
     $('#uiLink').dataset.open = bk.uiAlive ? (bk.uiUrl || '') : '';
+    $('#uiLink').classList.toggle('off', !bk.uiAlive);
 
     const s = bk.stats || {};
-    if (s.error) {
-      $('#stats').innerHTML = '<div class="stat"><b>—</b><span>读不到统计</span></div>';
-      $('#statsNote').textContent = 'stats 接口错误：' + s.error;
+    if (s.error || s.total_nodes === undefined) {
+      $('#stats').innerHTML = restarting
+        ? '<div class="stat"><b>…</b><span>重启中，稍后自动恢复</span></div>'
+        : '<div class="stat"><b>—</b><span>读不到统计</span></div>';
+      $('#statsNote').textContent = restarting ? '' : ('stats 接口错误：' + (s.error || '无数据'));
     } else {
       const cells = [
         ['', fmtNum(s.total_nodes), '条事实'],
@@ -290,24 +385,29 @@ async function load() {
         ' · 待处理 ' + fmtNum(oc.pending) + (s.failed_consolidation ? '；整合失败 ' + s.failed_consolidation : '');
     }
 
-    // 模型
+    // --- 模型：写入/重启过程中不要用后端旧值覆盖界面 ---
     const f = (st.file.members || []).find(x => x.name === 'default');
     const l = st.live ? (st.live.members || []).find(x => x.name === 'default') : null;
-    $('#fileModel').textContent = f ? f.model : '—';
+    if (!busy.apply) {
+      $('#fileModel').textContent = f ? f.model : '—';
+      $('#fileModel').classList.remove('pending');
+    }
     $('#liveModel').textContent = l ? l.model : '读不到进程环境（可能 JSON 带空格）';
     $('#apiBase').textContent = f ? f.api_base : '—';
-    $('#liveTag').style.display = (l && f && l.model === f.model) ? '' : 'none';
-    if (f && !$('#pick').value) {
-      $('#pick').placeholder = '搜「讯飞」「spark」「auto/」… 当前：' + f.model;
-    }
 
-    // 降级模型
+    /* 重启中也算“待生效”：此时 live 读不到，不能因此显示“当前生效” */
+    const drift = !!(restarting || (l && f && l.model !== f.model));
+    $('#liveTag').style.display  = drift ? 'none' : '';
+    $('#staleTag').style.display = drift ? '' : 'none';
+    $('#liveModel').classList.toggle('pending', drift);
+
+    // --- 降级模型 ---
     const bks = (st.file.members || []).filter(x => x.name !== 'default');
     $('#backupBody').innerHTML = bks.length
       ? bks.map(x => '<div>' + x.name + ' → ' + x.model + '<br><span class="muted">' + x.api_base + '</span></div>').join('')
       : '—';
 
-    // 配置备份文件
+    // --- 配置备份 ---
     const baks = st.backups || [];
     $('#bakCount').textContent = baks.length ? baks.length + ' 份 · 最新 ' + fmtDate(baks[0].mtime) : '还没有';
     $('#bakList').innerHTML = baks.length
@@ -315,30 +415,39 @@ async function load() {
           '<span class="n">' + b.name + '</span><span class="s">' + fmtSize(b.size) + '</span></div>').join('')
       : '<div class="bak"><span class="n muted">（无）</span></div>';
 
-    if (st.pendingRestart) banner('配置文件已改，但 daemon 还在用旧值 —— 点“应用并重启”后才会生效。', 'warn');
-    else if (restarting && healthy) { banner('', ''); restarting = false; }
-    else if (!st.pendingRestart && !restarting) banner('', '');
+    // --- banner：只有空闲时才让轮询改它，否则会盖掉执行中的提示 ---
+    if (!restarting && !armed && !busy.apply && !busy.test) {
+      if (st.pendingRestart) banner('配置文件已改，daemon 还在用旧值 —— 点「应用并重启」才会生效。', 'warn');
+      else banner('', '');
+    }
 
     if (!mo.error) {
       MODELS = buildModels(mo);
-      $('#modelHint').textContent = 'magpie 共 ' + mo.total + ' 个（' +
-        (mo.autos || []).length + ' auto · ' + (mo.groups || []).length + ' group · ' +
-        (mo.providers || []).length + ' 家直连），点输入框看全部，可按中文供应商名搜';
+      if (!$('#pick').value) {
+        $('#modelHint').textContent = 'magpie 共 ' + mo.total + ' 个（' +
+          (mo.autos || []).length + ' auto · ' + (mo.groups || []).length + ' group · ' +
+          (mo.providers || []).length + ' 家直连），点输入框看全部，可按中文供应商名搜';
+        if (f) $('#pick').placeholder = '搜「讯飞」「spark」「auto/」… 当前：' + f.model;
+      }
     } else {
       $('#modelHint').textContent = '拉不到模型列表：' + mo.error;
     }
-    $('#apply').disabled = !$('#pick').value.trim();
-    $('#test').disabled = !healthy;
+
+    refreshApplyState();
+    $('#test').disabled = !healthy || busy.test;
   } catch (e) {
-    // 轮询偶发失败时保留已有数据，只在从未成功过时报警
-    if (okLoads === 0) banner('读取状态失败：' + e.message + '（正在重试…）', 'err');
+    lastErr = e.message;
+    if (okLoads === 0) {
+      $('#bankHealth').innerHTML = '<span class="dot bad"></span>连不上本地服务';
+      banner('读取状态失败：' + e.message + '（每 15 秒自动重试）', 'err');
+    }
   }
 }
 
 // ---------- 交互 ----------
 $('#pick').addEventListener('input', () => {
   renderMenu($('#pick').value);
-  $('#apply').disabled = !$('#pick').value.trim() || restarting;
+  refreshApplyState();
 });
 $('#pick').addEventListener('focus', () => renderMenu($('#pick').value));
 $('#pick').addEventListener('keydown', e => {
@@ -356,85 +465,166 @@ document.addEventListener('click', e => {
   if (!e.target.closest('.picker')) closeMenu();
 });
 
-let armed = false, armTimer = null;
+// ---------- 应用：两段式确认（sandbox 无 allow-modals，confirm 会被静默拦掉）----------
 function disarmApply() {
   armed = false;
   clearTimeout(armTimer);
+  clearInterval(armTick);
+  if (busy.apply) return;
   const b = $('#apply');
-  if (b && !restarting) {
-    b.textContent = '应用并重启 daemon';
-    b.classList.remove('danger');
-  }
+  b.textContent = LABEL.apply;
+  b.classList.remove('danger');
+  refreshApplyState();
 }
 
 $('#apply').addEventListener('click', async () => {
+  if (busy.apply || restarting) return;
   const model = $('#pick').value.trim();
-  if (!model) return;
+  if (!model || !canApply()) return;
 
-  // magpie 的 page frame 是 sandbox="allow-scripts"，没有 allow-modals：
-  // window.confirm() 会被浏览器静默拦掉并直接返回 false，表现就是「点了没反应」。
   if (!armed) {
     armed = true;
+    let left = 6;
     const b = $('#apply');
-    b.textContent = '确认重启？再点一次';
+    b.textContent = '确认重启？（' + left + 's）';
     b.classList.add('danger');
-    banner('要改成 ' + model + '。会先备份 hermes.env，然后重启 daemon（约 40–60 秒，期间记忆写入暂停）。再点一次确认，或等 6 秒自动取消。', 'warn');
+    banner('要改成 ' + model + '。会先备份 hermes.env，再重启 daemon（约 40–60 秒，期间记忆写入暂停）。' +
+           left + ' 秒内再点一次确认。', 'warn');
+    armTick = setInterval(() => {
+      left--;
+      if (left <= 0) { disarmApply(); return; }
+      b.textContent = '确认重启？（' + left + 's）';
+    }, 1000);
     armTimer = setTimeout(disarmApply, 6000);
     return;
   }
-  disarmApply();
-  $('#apply').disabled = true; restarting = true;
-  $('#out').textContent = '正在写入并重启…';
+
+  // 第二段：真执行
+  armed = false;
+  clearTimeout(armTimer); clearInterval(armTick);
+  const pendingModel = model;
+  restarting = true;
+  setBusy('apply', true, '写入中…', true);
+  $('#apply').classList.remove('danger');
+  $('#pick').disabled = true;
+  banner('正在写入配置…', 'info');
+
   try {
     const r = await fetch('/api/apply', {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ model }),
     }).then(r => r.json());
+
+    if (!r.ok) {
+      restarting = false;
+      setBusy('apply', false);
+      $('#pick').disabled = false;
+      banner('写入失败：' + r.error, 'err');
+      $('#out').textContent = JSON.stringify(r, null, 2);
+      refreshApplyState();
+      return;
+    }
+
+    // 乐观同步：文件确实改了，界面立刻显示新值 + “待重启”，不等下一轮轮询
+    $('#fileModel').textContent = r.applied || pendingModel;
+    $('#fileModel').classList.add('pending');
+    $('#staleTag').style.display = '';
+    $('#liveTag').style.display = 'none';
+    $('#liveModel').classList.add('pending');
     $('#out').textContent = JSON.stringify(r, null, 2);
-    if (r.ok) { banner('已写入，daemon 重启中… 本页会自动刷新状态。', 'warn'); pollUntilHealthy(); }
-    else banner('写入失败：' + r.error, 'err');
+
+    await pollUntilHealthy();
   } catch (e) {
-    banner('请求失败：' + e.message, 'err');
     restarting = false;
-  } finally {
-    $('#apply').disabled = false;
-    disarmApply();
+    setBusy('apply', false);
+    $('#pick').disabled = false;
+    banner('请求失败：' + e.message, 'err');
+    refreshApplyState();
   }
 });
 
 async function pollUntilHealthy() {
+  const t0 = Date.now();
+  let lastPid = state && state.daemon ? state.daemon.pid : null;
   for (let i = 0; i < 45; i++) {
+    const sec = Math.round((Date.now() - t0) / 1000);
+    setBusy('apply', true, '重启中 ' + sec + 's…', true);
+    banner('daemon 重启中（已 ' + sec + ' 秒，通常 40–60 秒）。重启期间记忆写入暂停，本页自动刷新。', 'info');
     await new Promise(r => setTimeout(r, 2000));
     await load();
-    if (state && state.daemon.health.status === 'healthy') {
-      banner('✓ daemon 已重启，配置生效。', 'warn');
+
+    const healthy = state && state.daemon.health.status === 'healthy';
+    const pidChanged = state && state.daemon.pid && state.daemon.pid !== lastPid;
+    const fileOk = state && !state.pendingRestart;
+
+    if (healthy && fileOk && pidChanged) {
       restarting = false;
-      setTimeout(() => banner('', ''), 4000);
+      setBusy('apply', false);
+      $('#pick').disabled = false;
+      $('#pick').value = '';
+      $('#fileModel').classList.remove('pending');
+      $('#liveModel').classList.remove('pending');
+      $('#staleTag').style.display = 'none';
+      $('#liveTag').style.display = '';
+      banner('✓ 已生效：新 daemon（PID ' + state.daemon.pid + '）在跑，主模型 ' + normalize(currentModel()), 'ok');
+      $('#out').textContent = '完成于 ' + fmtDate(new Date(), true);
+      refreshApplyState();
+      setTimeout(() => { if (!restarting && !armed) banner('', ''); }, 6000);
       return;
     }
+    lastPid = state && state.daemon ? state.daemon.pid : lastPid;
   }
-  banner('等了 90 秒还没起来，去看 ~/.hindsight/profiles/hermes.log。', 'err');
   restarting = false;
+  setBusy('apply', false);
+  $('#pick').disabled = false;
+  banner('等了 90 秒 daemon 还没起来，去看 ~/.hindsight/profiles/hermes.log', 'err');
+  refreshApplyState();
 }
 
 $('#test').addEventListener('click', async () => {
-  $('#test').disabled = true;
-  $('#out').textContent = '测试中（会真调一次 LLM）…';
+  if (busy.test) return;
+  setBusy('test', true, '测试中…');
+  banner('正在真调一次 LLM 做抽取测试（不写库）…', 'info');
+  $('#out').textContent = '测试中…';
   try {
     const r = await fetch('/api/test', { method: 'POST' }).then(r => r.json());
     $('#out').textContent = JSON.stringify(r, null, 2);
+    if (r.ok) {
+      const t = r.usage ? (r.usage.total_tokens || r.usage.total) : null;
+      banner('✓ 抽取正常：' + r.facts + ' 条事实' + (t ? '，' + t + ' tokens' : ''), 'ok');
+    } else {
+      banner('✗ 抽取失败：' + r.error, 'err');
+    }
   } catch (e) {
+    banner('测试请求失败：' + e.message, 'err');
     $('#out').textContent = '失败：' + e.message;
-  } finally { $('#test').disabled = false; }
+  } finally {
+    setBusy('test', false);
+    $('#test').disabled = !(state && state.daemon.health.status === 'healthy');
+    setTimeout(() => { if (!restarting && !armed && !busy.apply) banner('', ''); }, 7000);
+  }
 });
 
-$('#openUi').addEventListener('click', () => {
-  if (state && state.bank && state.bank.uiUrl) openUrl(state.bank.uiUrl);
+$('#openUi').addEventListener('click', async () => {
+  if (busy.openUi) return;
+  const url = state && state.bank && state.bank.uiUrl;
+  if (!url) { banner('Control Plane 没在跑，先启动它', 'warn'); return; }
+  setBusy('openUi', true, '打开中…');
+  const ok = await openUrl(url);
+  setBusy('openUi', false);
+  if (ok) setTimeout(() => { if (!restarting && !busy.test) banner('', ''); }, 3000);
 });
-$('#reload').addEventListener('click', load);
+
+$('#reload').addEventListener('click', async () => {
+  if (busy.reload || busy.apply) return;
+  setBusy('reload', true, '刷新中…');
+  await load();
+  setBusy('reload', false);
+  if (lastErr) banner('刷新失败：' + lastErr, 'err');
+});
 
 load();
-setInterval(() => { if (!restarting) load(); }, 15000);
+setInterval(() => { if (!restarting && !busy.apply) load(); }, 15000);
 </script>
 </body>
 </html>
