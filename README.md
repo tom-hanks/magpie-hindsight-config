@@ -6,18 +6,13 @@ Configure [Hindsight](https://github.com/vectorize-io/hindsight) memory library'
 
 ## Install
 
-仓库是**私有**的，所以不能用 `github:` 装 —— bun 拉 tarball 走匿名 API，私有仓库直接 404。用本地路径装：
-
 ```bash
-git clone git@github.com:tom-hanks/magpie-hindsight-config.git ~/agent-workspace/magpie-hindsight-plugin
-magpie plugin add ~/agent-workspace/magpie-hindsight-plugin
-magpie plugin off ~/agent-workspace/magpie-hindsight-plugin   # add 之后服务不会自己起
-magpie plugin on  ~/agent-workspace/magpie-hindsight-plugin
+magpie plugin add github:tom-hanks/magpie-hindsight-config
 ```
 
-装完在 magpie 侧边栏的 Plugins 组里出现 **Hindsight 模型**，服务在 `127.0.0.1:3489`。
+装完在 magpie 侧边栏的 Plugins 组里出现 **Hindsight 模型**，服务在 `127.0.0.1:3489`，由 magpie 宿主起停。
 
-插件的 id 是**那个路径**，不是包名 —— 之后 `plugin off/on/rm` 都得传路径。改本地代码不用 push 也不用 update，`off`+`on` 就是最新；push 只当异地备份。
+改了代码之后：`git push` → `magpie plugin update magpie-hindsight-config` → `plugin off` / `plugin on`。
 
 ## What it does
 
@@ -55,7 +50,7 @@ page/ui.html    真界面
 ## Remove
 
 ```bash
-magpie plugin rm ~/agent-workspace/magpie-hindsight-plugin
+magpie plugin rm github:tom-hanks/magpie-hindsight-config
 lsof -nP -iTCP:3489 -sTCP:LISTEN   # 宿主是共享单例，确认端口真的放了
 ```
 
