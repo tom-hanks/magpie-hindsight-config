@@ -1,3 +1,5 @@
 node_modules/
 *.log
 .DS_Store
+# 界面截图含模型组合与数据量，不进仓库
+docs/*.png
