@@ -163,9 +163,9 @@
   </div>
 
   <div class="card">
-    <div class="row"><strong>降级模型 backup</strong><span class="tag">主模型挂了自动切它</span></div>
+    <div class="row"><strong id="backupTitle">降级模型 backup</strong><span class="tag" id="backupTag">主模型挂了自动切它</span></div>
     <div id="backupBody" class="mono muted" style="margin-top:8px;font-size:12.5px">—</div>
-    <div class="muted" style="font-size:11.5px;margin-top:8px">
+    <div class="muted" id="backupHint" style="font-size:11.5px;margin-top:8px">
       备份不改。主模型（走 magpie）失败/冷却时由 litellm 自动切到它。它挂了就等于没有降级。
     </div>
 
@@ -482,7 +482,12 @@ async function load() {
     const bks = (st.file.members || []).filter(x => x.name !== 'default');
     $('#backupBody').innerHTML = bks.length
       ? bks.map(x => '<div>' + x.name + ' → ' + x.model + '<br><span class="muted">' + x.api_base + '</span></div>').join('')
-      : '—';
+      : '<span style="font-size:12px">没有独立降级模型</span>';
+    $('#backupTitle').textContent = bks.length ? '降级模型 backup' : '降级模型';
+    $('#backupTag').textContent = bks.length ? '主模型挂了自动切它' : '不需要，组内已兜底';
+    $('#backupHint').textContent = bks.length
+      ? '备份不改。主模型（走 magpie）失败/冷却时由 litellm 自动切到它。它挂了就等于没有降级。'
+      : '不需要单独降级。主模型本身是路由组，组内成员按顺序秒级切换；全组都挂时任务进队列重试，不会丢。';
 
     // --- 配置备份 ---
     const baks = st.backups || [];
