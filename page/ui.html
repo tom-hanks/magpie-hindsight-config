@@ -218,7 +218,6 @@ const buildLabel = t => {
     { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(/\//g, '-');
 };
 $('#ver').textContent = 'v ' + buildLabel(BUILD);
-let selfReloaded = false;
 
 /* 四种颜色：info 进行中 / ok 成功 / warn 需要注意 / err 失败 */
 const banner = (msg, kind) => {
@@ -376,23 +375,22 @@ async function load() {
     okLoads++;
     lastErr = null;
 
-    /* 自愈：服务端 ui.html 比我这版新 → 自动 reload。
+    /* 自愈：服务端 ui.html 比我这版新 → 静默刷新一次。
        magpie 的 page frame 会一直缓存旧文档，不做这一步用户看到的永远是老界面。
-       只自动刷一次，第二次仍不一致就退化成提示，避免死循环。 */
+       防死循环不能靠页面内变量（刷新后它重置成 false，会无限刷）——
+       用 URL 上的 `_b=<目标 uiBuild>` 当「我已经为这个版本刷过一次了」的凭据：
+       服务端每次更新，目标值就变，于是允许再刷一次；同一版本只刷一次。 */
     if (st.uiBuild && String(st.uiBuild) !== String(BUILD)) {
-      if (!selfReloaded) {
-        selfReloaded = true;
-        $('#out').textContent = '检测到界面有新版本，正在自动刷新…';
-        // sandbox 里 location.reload() 会被忽略；导航到自己（换 URL）是允许的，
-        // 带个时间戳参数确保拿到新文档，而不是命中缓存。
-        setTimeout(() => {
-          const u = new URL(location.href);
-          u.searchParams.set('_b', String(Date.now()));
-          location.replace(u.toString());
-        }, 250);
+      const tried = new URL(location.href).searchParams.get('_b');
+      if (tried !== String(st.uiBuild)) {
+        const u = new URL(location.href);
+        u.searchParams.set('_b', String(st.uiBuild));
+        location.replace(u.toString());
         return;
       }
-      banner('界面可能有新版本（当前 v ' + buildLabel(BUILD) + '，服务端 v ' + buildLabel(st.uiBuild) + '），手动刷新一次。', 'warn');
+      // 为这个版本刷过一次了还是旧界面 → 刷新被拦住了，别再折腾，明确告诉人
+      banner('界面有更新（当前 v ' + buildLabel(BUILD) + ' → 最新 v ' + buildLabel(st.uiBuild) +
+             '），自动刷新没生效，请手动刷新一次。', 'warn');
     }
 
     // --- 记忆库 ---
