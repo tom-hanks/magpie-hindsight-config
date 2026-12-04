@@ -462,8 +462,12 @@ async function load() {
     const baks = st.backups || [];
     $('#bakCount').textContent = baks.length ? baks.length + ' 份 · 最新 ' + fmtDate(baks[0].mtime) : '还没有';
     $('#bakList').innerHTML = baks.length
-      ? baks.map(b => '<div class="bak"><span class="t">' + fmtDate(b.mtime) + '</span>' +
-          '<span class="n">' + b.name + '</span><span class="s">' + fmtSize(b.size) + '</span></div>').join('')
+      ? baks.map(b => {
+          const auto = b.name.endsWith('.bak-last-apply');
+          return '<div class="bak"><span class="t">' + fmtDate(b.mtime) + '</span>' +
+            '<span class="n">' + (auto ? '↑ 每次应用前自动覆盖（只留这一份）' : b.name) + '</span>' +
+            '<span class="s">' + fmtSize(b.size) + '</span></div>';
+        }).join('')
       : '<div class="bak"><span class="n muted">（无）</span></div>';
 
     // --- banner：只有空闲时才让轮询改它，否则会盖掉执行中的提示 ---
