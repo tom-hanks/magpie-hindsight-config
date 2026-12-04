@@ -26,25 +26,51 @@
   .banner.warn{background:rgba(255,184,107,.1);border:1px solid rgba(255,184,107,.35);color:#ffd7a8}
   .banner.err{background:rgba(255,123,114,.1);border:1px solid rgba(255,123,114,.35);color:#ffc3bf}
   label{display:block;font-size:12.5px;color:var(--dim);margin:14px 0 6px}
-  select,input{width:100%;padding:8px 10px;border-radius:7px;border:1px solid var(--line);
+  input{width:100%;padding:8px 10px;border-radius:7px;border:1px solid var(--line);
         background:#121216;color:var(--fg);font-family:var(--mono);font-size:12.5px}
-  select:focus,input:focus{outline:none;border-color:var(--accent)}
+  input:focus{outline:none;border-color:var(--accent)}
   .btns{display:flex;gap:9px;margin-top:16px;flex-wrap:wrap}
   button{padding:8px 15px;border-radius:7px;border:1px solid var(--line);background:#26262e;
          color:var(--fg);font-size:13px;cursor:pointer;font-family:inherit}
   button:hover:not(:disabled){border-color:var(--accent)}
   button:disabled{opacity:.45;cursor:default}
   button.primary{background:var(--accent);border-color:var(--accent);color:#0d1014;font-weight:600}
-  button.danger{border-color:rgba(255,123,114,.5);color:#ffb3ad}
+  button.danger{border-color:rgba(255,123,114,.6);background:rgba(255,123,114,.14);color:#ffb3ad}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  @media(max-width:720px){.grid{grid-template-columns:1fr}}
   pre{margin:8px 0 0;padding:10px;background:#121216;border-radius:7px;border:1px solid var(--line);
-      font-family:var(--mono);font-size:11.5px;color:#b9b9c6;white-space:pre-wrap;word-break:break-all;max-height:220px;overflow:auto}
+      font-family:var(--mono);font-size:11.5px;color:#b9b9c6;white-space:pre-wrap;word-break:break-all;max-height:200px;overflow:auto}
   .tag{font-size:11px;padding:1px 7px;border-radius:20px;border:1px solid var(--line);color:var(--dim)}
   .tag.live{border-color:rgba(93,220,140,.4);color:#9de8bb}
   .muted{color:var(--dim)}
 
-  /* 可搜索下拉：datalist 在 WKWebView 里基本不可用（不弹、无箭头、只能按 value 匹配），自己做 */
+  /* 记忆库卡片 */
+  .bankhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .addr{display:flex;flex-direction:column;gap:3px}
+  .addr .k{min-width:0}
+  .link{color:var(--accent);font-family:var(--mono);font-size:12.5px;cursor:pointer;
+        text-decoration:none;border-bottom:1px dashed rgba(124,199,255,.45);padding-bottom:1px}
+  .link:hover{border-bottom-color:var(--accent);color:#a9dbff}
+  .addrgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+  @media(max-width:720px){.addrgrid{grid-template-columns:1fr}}
+  .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+  @media(max-width:720px){.stats{grid-template-columns:repeat(3,1fr)}}
+  .stat b{display:block;font-size:17px;font-weight:600;letter-spacing:-.2px;font-variant-numeric:tabular-nums}
+  .stat span{font-size:11px;color:var(--dim)}
+  .stat.warn b{color:var(--warn)}
+  .stat.bad b{color:var(--bad)}
+
+  /* 备份列表 */
+  .baklist{margin-top:8px;max-height:190px;overflow:auto;border:1px solid var(--line);border-radius:7px}
+  .bak{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;font-family:var(--mono);
+       font-size:11.5px;color:#c3c3d0;border-bottom:1px solid rgba(46,46,56,.6)}
+  .bak:last-child{border-bottom:none}
+  .bak:nth-child(odd){background:rgba(255,255,255,.015)}
+  .bak .t{color:var(--dim);flex:none}
+  .bak .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bak .s{color:var(--dim);flex:none}
+
+  /* 可搜索下拉：datalist 在 WKWebView 里基本不可用，自己做 */
   .picker{position:relative}
   .menu{position:absolute;left:0;right:0;top:calc(100% + 4px);max-height:300px;overflow:auto;
         background:#121216;border:1px solid var(--line);border-radius:8px;z-index:20;display:none;
@@ -65,12 +91,28 @@
 
 <div id="banner" class="banner"></div>
 
+<!-- 记忆库 -->
 <div class="card">
-  <div class="row"><span class="k">状态</span><span id="health"></span></div>
-  <div class="row" style="margin-top:6px"><span class="k">进程</span><span id="pid" class="mono muted">—</span></div>
-  <div class="row" style="margin-top:6px"><span class="k">配置文件</span><span id="mtime" class="mono muted">—</span></div>
+  <div class="bankhead">
+    <strong>记忆库 hermes</strong>
+    <span id="bankHealth"></span>
+    <span class="mono muted" id="pidLine" style="margin-left:auto"></span>
+  </div>
+  <div class="addrgrid">
+    <div class="addr">
+      <span class="k">API 地址（daemon）</span>
+      <span class="link" id="apiLink">—</span>
+    </div>
+    <div class="addr">
+      <span class="k">网页版（Control Plane）</span>
+      <span class="link" id="uiLink">—</span>
+    </div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="muted" style="font-size:11px;margin-top:10px" id="statsNote"></div>
 </div>
 
+<!-- 模型 -->
 <div class="grid">
   <div class="card">
     <div class="row"><strong>主模型 default</strong><span class="tag live" id="liveTag">当前生效</span></div>
@@ -86,10 +128,19 @@
   </div>
 
   <div class="card">
-    <div class="row"><strong>备份 backup</strong><span class="tag">降级用</span></div>
+    <div class="row"><strong>降级模型 backup</strong><span class="tag">主模型挂了自动切它</span></div>
     <div id="backupBody" class="mono muted" style="margin-top:8px;font-size:12.5px">—</div>
-    <div class="muted" style="font-size:11.5px;margin-top:10px">
+    <div class="muted" style="font-size:11.5px;margin-top:8px">
       备份不改。主模型（走 magpie）失败/冷却时由 litellm 自动切到它。它挂了就等于没有降级。
+    </div>
+
+    <div class="row" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)">
+      <strong>配置文件备份</strong>
+      <span class="muted" style="font-size:11.5px" id="bakCount">—</span>
+    </div>
+    <div class="baklist" id="bakList"></div>
+    <div class="muted" style="font-size:11px;margin-top:8px">
+      每次改配置前自动存一份在 <span class="mono">~/.hindsight/profiles/</span>。
     </div>
   </div>
 </div>
@@ -97,6 +148,7 @@
 <div class="btns">
   <button class="primary" id="apply" disabled>应用并重启 daemon</button>
   <button id="test">测试抽取</button>
+  <button id="openUi">打开网页版</button>
   <button id="reload">刷新</button>
 </div>
 
@@ -110,17 +162,20 @@ const banner = (msg, kind) => {
   b.className = 'banner show ' + (kind || 'warn');
   b.textContent = msg;
 };
-let state = null, restarting = false;
 
-let MODELS = [];        // [{id, prov, g}]
-let shown = [];         // 当前渲染出来的
-let cursor = 0;
+let state = null, restarting = false, okLoads = 0;
+let MODELS = [], shown = [], cursor = 0;
 
-function fmtDate(s) {
+function fmtDate(s, withYear) {
   if (!s) return '—';
   const d = new Date(s);
-  return isNaN(d) ? s : d.toLocaleString('zh-CN', { hour12: false });
+  if (isNaN(d)) return String(s);
+  const o = { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false };
+  if (withYear) o.year = 'numeric';
+  return d.toLocaleString('zh-CN', o).replace(/\//g, '-');
 }
+const fmtNum = n => (typeof n === 'number' ? n.toLocaleString('en-US') : '—');
+const fmtSize = b => (typeof b !== 'number' ? '—' : b >= 1024 ? (b / 1024).toFixed(1) + ' KB' : b + ' B');
 
 // ---------- 模型索引 ----------
 function buildModels(mo) {
@@ -132,13 +187,11 @@ function buildModels(mo) {
   );
   return out;
 }
-
 function filterModels(q) {
   const kw = (q || '').trim().toLowerCase();
   if (!kw) return MODELS;
   return MODELS.filter(x => (x.id + ' ' + x.prov).toLowerCase().includes(kw));
 }
-
 function renderMenu(q) {
   shown = filterModels(q).slice(0, 200);
   cursor = 0;
@@ -158,9 +211,7 @@ function renderMenu(q) {
   }
   menu.classList.add('show');
 }
-
-function closeMenu() { $('#menu').classList.remove('show'); }
-
+const closeMenu = () => $('#menu').classList.remove('show');
 function pickItem(i) {
   const x = shown[i];
   if (!x) return;
@@ -168,7 +219,6 @@ function pickItem(i) {
   closeMenu();
   $('#apply').disabled = !x.id || restarting;
 }
-
 function moveCursor(d) {
   if (!$('#menu').classList.contains('show')) return;
   cursor = Math.max(0, Math.min(shown.length - 1, cursor + d));
@@ -178,6 +228,24 @@ function moveCursor(d) {
   if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest' });
 }
 
+// ---------- 打开外部地址：sandbox 没有 allow-popups，交给服务端 open ----------
+async function openUrl(u) {
+  if (!u) return;
+  try {
+    const r = await fetch('/api/open', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ url: u }),
+    }).then(r => r.json());
+    $('#out').textContent = r.ok ? '已在浏览器打开：' + r.opened : '打开失败：' + r.error;
+  } catch (e) {
+    $('#out').textContent = '打开失败：' + e.message;
+  }
+}
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-open]');
+  if (el && el.dataset.open) { e.preventDefault(); openUrl(el.dataset.open); }
+});
+
 // ---------- 加载 ----------
 async function load() {
   try {
@@ -186,26 +254,66 @@ async function load() {
       fetch('/api/models').then(r => r.json()).catch(e => ({ error: String(e) })),
     ]);
     state = st;
+    okLoads++;
 
+    // 记忆库
     const h = st.daemon.health || {};
     const healthy = h.status === 'healthy' && h.database === 'connected';
-    $('#health').innerHTML = '<span class="dot ' + (healthy ? 'ok' : (restarting ? 'warn' : 'bad')) + '"></span>' +
+    $('#bankHealth').innerHTML = '<span class="dot ' + (healthy ? 'ok' : (restarting ? 'warn' : 'bad')) + '"></span>' +
       (healthy ? 'daemon 健康 · 数据库已连接' : (restarting ? '重启中…' : '异常：' + (h.status || 'unreachable')));
-    $('#pid').textContent = st.daemon.pid ? 'PID ' + st.daemon.pid + ' · ' + (st.daemon.startedAt || '') : '没有在监听 9177';
-    $('#mtime').textContent = st.file && st.file.mtime ? fmtDate(st.file.mtime) : (st.file && st.file.error) || '—';
+    $('#pidLine').textContent = st.daemon.pid ? 'PID ' + st.daemon.pid + (st.daemon.startedAt ? ' · ' + st.daemon.startedAt : '') : '';
 
+    const bk = st.bank || {};
+    const apiUrl = bk.apiUrl || '';
+    $('#apiLink').textContent = apiUrl ? apiUrl + '  ↗' : '—';
+    $('#apiLink').dataset.open = apiUrl;
+    $('#uiLink').textContent = bk.uiAlive ? 'Control Plane  ↗' : 'Control Plane（没在跑）';
+    $('#uiLink').dataset.open = bk.uiAlive ? (bk.uiUrl || '') : '';
+
+    const s = bk.stats || {};
+    if (s.error) {
+      $('#stats').innerHTML = '<div class="stat"><b>—</b><span>读不到统计</span></div>';
+      $('#statsNote').textContent = 'stats 接口错误：' + s.error;
+    } else {
+      const cells = [
+        ['', fmtNum(s.total_nodes), '条事实'],
+        ['', fmtNum(s.total_links), '条关联'],
+        ['', fmtNum(s.total_documents), '个文档'],
+        ['', s.last_memory_write_at ? fmtDate(s.last_memory_write_at) : '—', '最近写入'],
+        [s.pending_operations ? 'warn' : '', fmtNum(s.pending_operations), '待处理'],
+        [s.failed_operations ? 'bad' : '', fmtNum(s.failed_operations), '历史失败'],
+      ];
+      $('#stats').innerHTML = cells.map(([c, v, l]) =>
+        '<div class="stat ' + c + '"><b>' + v + '</b><span>' + l + '</span></div>').join('');
+      const oc = s.operations_by_status || {};
+      $('#statsNote').textContent = '累计操作：完成 ' + fmtNum(oc.completed) + ' · 失败 ' + fmtNum(oc.failed) +
+        ' · 待处理 ' + fmtNum(oc.pending) + (s.failed_consolidation ? '；整合失败 ' + s.failed_consolidation : '');
+    }
+
+    // 模型
     const f = (st.file.members || []).find(x => x.name === 'default');
     const l = st.live ? (st.live.members || []).find(x => x.name === 'default') : null;
     $('#fileModel').textContent = f ? f.model : '—';
     $('#liveModel').textContent = l ? l.model : '读不到进程环境（可能 JSON 带空格）';
     $('#apiBase').textContent = f ? f.api_base : '—';
     $('#liveTag').style.display = (l && f && l.model === f.model) ? '' : 'none';
-    if (f && !$('#pick').placeholder.startsWith('搜')) $('#pick').placeholder = f.model;
+    if (f && !$('#pick').value) {
+      $('#pick').placeholder = '搜「讯飞」「spark」「auto/」… 当前：' + f.model;
+    }
 
-    const bk = (st.file.members || []).filter(x => x.name !== 'default');
-    $('#backupBody').innerHTML = bk.length
-      ? bk.map(x => '<div>' + x.name + ' → ' + x.model + '<br><span class="muted">' + x.api_base + '</span></div>').join('')
+    // 降级模型
+    const bks = (st.file.members || []).filter(x => x.name !== 'default');
+    $('#backupBody').innerHTML = bks.length
+      ? bks.map(x => '<div>' + x.name + ' → ' + x.model + '<br><span class="muted">' + x.api_base + '</span></div>').join('')
       : '—';
+
+    // 配置备份文件
+    const baks = st.backups || [];
+    $('#bakCount').textContent = baks.length ? baks.length + ' 份 · 最新 ' + fmtDate(baks[0].mtime) : '还没有';
+    $('#bakList').innerHTML = baks.length
+      ? baks.map(b => '<div class="bak"><span class="t">' + fmtDate(b.mtime) + '</span>' +
+          '<span class="n">' + b.name + '</span><span class="s">' + fmtSize(b.size) + '</span></div>').join('')
+      : '<div class="bak"><span class="n muted">（无）</span></div>';
 
     if (st.pendingRestart) banner('配置文件已改，但 daemon 还在用旧值 —— 点“应用并重启”后才会生效。', 'warn');
     else if (restarting && healthy) { banner('', ''); restarting = false; }
@@ -213,17 +321,17 @@ async function load() {
 
     if (!mo.error) {
       MODELS = buildModels(mo);
-      const provCount = (mo.providers || []).length;
       $('#modelHint').textContent = 'magpie 共 ' + mo.total + ' 个（' +
         (mo.autos || []).length + ' auto · ' + (mo.groups || []).length + ' group · ' +
-        provCount + ' 家直连），点输入框看全部，可按中文供应商名搜';
+        (mo.providers || []).length + ' 家直连），点输入框看全部，可按中文供应商名搜';
     } else {
       $('#modelHint').textContent = '拉不到模型列表：' + mo.error;
     }
     $('#apply').disabled = !$('#pick').value.trim();
     $('#test').disabled = !healthy;
   } catch (e) {
-    banner('读取状态失败：' + e.message, 'err');
+    // 轮询偶发失败时保留已有数据，只在从未成功过时报警
+    if (okLoads === 0) banner('读取状态失败：' + e.message + '（正在重试…）', 'err');
   }
 }
 
@@ -265,7 +373,6 @@ $('#apply').addEventListener('click', async () => {
 
   // magpie 的 page frame 是 sandbox="allow-scripts"，没有 allow-modals：
   // window.confirm() 会被浏览器静默拦掉并直接返回 false，表现就是「点了没反应」。
-  // 所以不用 confirm，改成按钮两段式确认。
   if (!armed) {
     armed = true;
     const b = $('#apply');
@@ -321,7 +428,11 @@ $('#test').addEventListener('click', async () => {
   } finally { $('#test').disabled = false; }
 });
 
+$('#openUi').addEventListener('click', () => {
+  if (state && state.bank && state.bank.uiUrl) openUrl(state.bank.uiUrl);
+});
 $('#reload').addEventListener('click', load);
+
 load();
 setInterval(() => { if (!restarting) load(); }, 15000);
 </script>
