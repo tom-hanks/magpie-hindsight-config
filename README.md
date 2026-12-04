@@ -6,18 +6,25 @@ Configure [Hindsight](https://github.com/vectorize-io/hindsight) memory library'
 
 ## Install
 
+仓库是**私有**的，所以不能用 `github:` 装 —— bun 拉 tarball 走匿名 API，私有仓库直接 404。用本地路径装：
+
 ```bash
-magpie plugin add github:tom-hanks/magpie-hindsight-config
+git clone git@github.com:tom-hanks/magpie-hindsight-config.git ~/agent-workspace/magpie-hindsight-plugin
+magpie plugin add ~/agent-workspace/magpie-hindsight-plugin
+magpie plugin off ~/agent-workspace/magpie-hindsight-plugin   # add 之后服务不会自己起
+magpie plugin on  ~/agent-workspace/magpie-hindsight-plugin
 ```
 
-装完在 magpie 侧边栏的 Plugins 组里出现 **Hindsight 模型**。插件服务（`127.0.0.1:3489`）由 magpie 的宿主自动起停，不需要你自己跑任何命令。
+装完在 magpie 侧边栏的 Plugins 组里出现 **Hindsight 模型**，服务在 `127.0.0.1:3489`。
+
+插件的 id 是**那个路径**，不是包名 —— 之后 `plugin off/on/rm` 都得传路径。改本地代码不用 push 也不用 update，`off`+`on` 就是最新；push 只当异地备份。
 
 ## What it does
 
 Reads and writes the `HINDSIGHT_API_LLM_LITELLMROUTER_CONFIG` line in `~/.hindsight/profiles/hermes.env`:
 
 - **主模型**：从 magpie 的 `/v1/models` 拉 132 个 id 供你选，写入 `default` 成员
-- **备份模型**：只读展示（主模型失败/冷却时由 litellm 自动降级到它）
+- **备份模型**：只读展示。主模型是 magpie 路由组时通常不需要单独备份，卡片会说明组内已兜底
 - **状态**：daemon 是否健康、PID、启动时间、配置文件 mtime
 - **漂移提示**：文件改了但 daemon 没重启时，顶部亮黄条
 - **应用并重启**：先备份 `hermes.env.bak-<时间>-plugin`，再写配置、`SIGTERM` daemon，轮询 `/health` 到恢复
@@ -48,7 +55,7 @@ page/ui.html    真界面
 ## Remove
 
 ```bash
-magpie plugin rm github:tom-hanks/magpie-hindsight-config
+magpie plugin rm ~/agent-workspace/magpie-hindsight-plugin
 lsof -nP -iTCP:3489 -sTCP:LISTEN   # 宿主是共享单例，确认端口真的放了
 ```
 
