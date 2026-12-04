@@ -91,6 +91,27 @@
   .item .id{font-family:var(--mono);font-size:12.5px;color:#dbe2ee}
   .item .prov{color:var(--dim);font-size:11.5px;white-space:nowrap;flex:none}
   .empty{padding:10px;color:var(--dim);font-size:12.5px}
+
+  /* 选择状态条：把“已选”和“已生效”明确分开 */
+  .pickstate{margin-top:8px;font-size:12px;padding:8px 11px;border-radius:7px;display:none;line-height:1.5}
+  .pickstate.show{display:block}
+  .pickstate.same{background:rgba(255,255,255,.03);border:1px solid var(--line);color:var(--dim)}
+  .pickstate.ready{background:rgba(255,184,107,.12);border:1px solid rgba(255,184,107,.45);color:#ffd7a8}
+  button.primary.ready{animation:glow 1.8s infinite}
+  @keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(124,199,255,.45)}50%{box-shadow:0 0 0 7px rgba(124,199,255,0)}}
+
+  /* 确认面板：sandbox 没有 allow-modals，confirm 会被静默拦掉，自己画一个 */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.62);display:none;align-items:center;
+         justify-content:center;z-index:100;padding:24px}
+  .modal.show{display:flex}
+  .modalbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;
+            max-width:540px;width:100%;box-shadow:0 24px 60px rgba(0,0,0,.65)}
+  .modaltitle{font-size:15px;font-weight:600;margin-bottom:14px}
+  .mrow{display:flex;gap:10px;align-items:baseline;margin-bottom:8px;font-size:13px}
+  .mrow .k{min-width:44px;flex:none}
+  .mrow .v{font-family:var(--mono);font-size:12.5px;word-break:break-all}
+  .modaltip{font-size:12px;color:var(--dim);margin-top:14px;line-height:1.55}
+  .modalbtns{display:flex;gap:9px;justify-content:flex-end;margin-top:20px}
 </style>
 </head>
 <body>
@@ -131,11 +152,12 @@
     <div class="row" style="margin-top:8px"><span class="k">文件里</span><span id="fileModel" class="mono">—</span></div>
     <div class="row" style="margin-top:4px"><span class="k">实际生效</span><span id="liveModel" class="mono muted">—</span></div>
     <div class="row" style="margin-top:4px"><span class="k">端点</span><span id="apiBase" class="mono muted">—</span></div>
-    <label for="pick">改成</label>
+    <label for="pick">待切换为 <span class="muted" style="font-weight:400">— 选完还要点下方按钮，才会真正写进配置</span></label>
     <div class="picker">
       <input id="pick" placeholder="搜「讯飞」「spark」「auto/」…" autocomplete="off" spellcheck="false">
       <div id="menu" class="menu"></div>
     </div>
+    <div id="pickState" class="pickstate"></div>
     <div class="muted" style="font-size:11.5px;margin-top:6px" id="modelHint">正在加载 magpie 模型列表…</div>
   </div>
 
@@ -166,6 +188,24 @@
 </div>
 
 <pre id="out">就绪。</pre>
+
+<!-- 确认面板：sandbox 里 confirm() 会被静默拦掉，所以自己画 -->
+<div id="modal" class="modal">
+  <div class="modalbox">
+    <div class="modaltitle">确认切换主模型？</div>
+    <div class="mrow"><span class="k">当前</span><span id="modalFrom" class="v"></span></div>
+    <div class="mrow"><span class="k">改为</span><span id="modalTo" class="v" style="color:var(--warn)"></span></div>
+    <div class="modalrow" style="display:none"></div>
+    <div class="modaltip">
+      会先把 <span class="mono">hermes.env</span> 备份一份，再重启 daemon —— 约 40–60 秒，
+      期间记忆写入暂停。重启完成前，「文件里 / 实际生效」都不会变成新值。
+    </div>
+    <div class="modalbtns">
+      <button id="modalCancel">取消</button>
+      <button id="modalOk" class="danger">确认切换并重启</button>
+    </div>
+  </div>
+</div>
 
 <script>
 /* 服务端渲染时会把 BUILD 占位符换成 ui.html 的 mtime —— 用它判断自己是不是旧版本 */
@@ -204,7 +244,7 @@ function setBusy(k, on, label, danger) {
 
 let state = null, restarting = false, okLoads = 0, lastErr = null;
 let MODELS = [], shown = [], cursor = 0;
-let armed = false, armTimer = null, armTick = null;
+let modalOpen = false;
 
 const normalize = m => String(m || '').replace(/^openai\//, '');
 function currentModel() {
@@ -218,17 +258,28 @@ function canApply() {
   const cur = normalize(currentModel());
   return !cur || normalize(v) !== cur;
 }
+/* 输入框 → 状态条 + 按钮 的唯一同步点。
+   用户最容易误解的地方：以为在框里选了就等于切换了。
+   所以这里用一整条醒目状态条说明「已选但还没生效」。 */
 function refreshApplyState() {
   if (busy.apply) return;
-  $('#apply').disabled = !canApply();
-  if (armed) return;                       // 确认态由 armTick 控制文案
   const v = $('#pick').value.trim();
   const cur = normalize(currentModel());
-  if (!v) return;
-  if (cur && normalize(v) === cur) {
-    $('#modelHint').textContent = '这就是当前在用的模型，不用改';
+  const same = !!(v && cur && normalize(v) === cur);
+  const ready = !!(v && !same);
+
+  $('#apply').disabled = !canApply();
+  $('#apply').classList.toggle('ready', ready && !busy.apply && !restarting);
+
+  const ps = $('#pickState');
+  if (!v) { ps.className = 'pickstate'; ps.textContent = ''; return; }
+  if (same) {
+    ps.className = 'pickstate show same';
+    ps.textContent = '这就是当前在用的模型，不用改。';
   } else {
-    $('#modelHint').textContent = '将改为 ' + v + ' —— 点「应用并重启 daemon」生效';
+    ps.className = 'pickstate show ready';
+    ps.innerHTML = '⚠ 已选择 <b>' + v + '</b>，但<b>还没生效</b> —— 磁盘和进程里仍然是 <b>' +
+      (currentModel() || '旧值') + '</b>。点下面的「应用并重启 daemon」才会真正切换。';
   }
 }
 
@@ -416,7 +467,7 @@ async function load() {
       : '<div class="bak"><span class="n muted">（无）</span></div>';
 
     // --- banner：只有空闲时才让轮询改它，否则会盖掉执行中的提示 ---
-    if (!restarting && !armed && !busy.apply && !busy.test) {
+    if (!restarting && !modalOpen && !busy.apply && !busy.test) {
       if (st.pendingRestart) banner('配置文件已改，daemon 还在用旧值 —— 点「应用并重启」才会生效。', 'warn');
       else banner('', '');
     }
@@ -465,48 +516,38 @@ document.addEventListener('click', e => {
   if (!e.target.closest('.picker')) closeMenu();
 });
 
-// ---------- 应用：两段式确认（sandbox 无 allow-modals，confirm 会被静默拦掉）----------
-function disarmApply() {
-  armed = false;
-  clearTimeout(armTimer);
-  clearInterval(armTick);
-  if (busy.apply) return;
-  const b = $('#apply');
-  b.textContent = LABEL.apply;
-  b.classList.remove('danger');
-  refreshApplyState();
-}
-
-$('#apply').addEventListener('click', async () => {
+// ---------- 应用：一次点击 → 页面内确认面板 ----------
+// 之前用「再点一次确认」的两段式，用户点了第一次看按钮变了以为完成，就放弃了。
+// 改成明确的确认面板：当前值 / 目标值 / 代价 一次说清，两个按钮点一个就完事。
+function openConfirm() {
   if (busy.apply || restarting) return;
   const model = $('#pick').value.trim();
   if (!model || !canApply()) return;
+  modalOpen = true;
+  $('#modalFrom').textContent = currentModel() || '—';
+  $('#modalTo').textContent = model;
+  $('#modal').classList.add('show');
+}
+function closeConfirm() {
+  modalOpen = false;
+  $('#modal').classList.remove('show');
+}
+$('#apply').addEventListener('click', openConfirm);
+$('#modalCancel').addEventListener('click', closeConfirm);
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeConfirm(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && modalOpen) closeConfirm(); });
 
-  if (!armed) {
-    armed = true;
-    let left = 6;
-    const b = $('#apply');
-    b.textContent = '确认重启？（' + left + 's）';
-    b.classList.add('danger');
-    banner('要改成 ' + model + '。会先备份 hermes.env，再重启 daemon（约 40–60 秒，期间记忆写入暂停）。' +
-           left + ' 秒内再点一次确认。', 'warn');
-    armTick = setInterval(() => {
-      left--;
-      if (left <= 0) { disarmApply(); return; }
-      b.textContent = '确认重启？（' + left + 's）';
-    }, 1000);
-    armTimer = setTimeout(disarmApply, 6000);
-    return;
-  }
+$('#modalOk').addEventListener('click', async () => {
+  if (busy.apply) return;
+  const model = $('#modalTo').textContent.trim();
+  if (!model) return;
+  closeConfirm();
 
-  // 第二段：真执行
-  armed = false;
-  clearTimeout(armTimer); clearInterval(armTick);
   const pendingModel = model;
   restarting = true;
   setBusy('apply', true, '写入中…', true);
-  $('#apply').classList.remove('danger');
   $('#pick').disabled = true;
+  $('#apply').classList.remove('ready');
   banner('正在写入配置…', 'info');
 
   try {
@@ -569,7 +610,7 @@ async function pollUntilHealthy() {
       banner('✓ 已生效：新 daemon（PID ' + state.daemon.pid + '）在跑，主模型 ' + normalize(currentModel()), 'ok');
       $('#out').textContent = '完成于 ' + fmtDate(new Date(), true);
       refreshApplyState();
-      setTimeout(() => { if (!restarting && !armed) banner('', ''); }, 6000);
+      setTimeout(() => { if (!restarting && !modalOpen) banner('', ''); }, 6000);
       return;
     }
     lastPid = state && state.daemon ? state.daemon.pid : lastPid;
@@ -601,7 +642,7 @@ $('#test').addEventListener('click', async () => {
   } finally {
     setBusy('test', false);
     $('#test').disabled = !(state && state.daemon.health.status === 'healthy');
-    setTimeout(() => { if (!restarting && !armed && !busy.apply) banner('', ''); }, 7000);
+    setTimeout(() => { if (!restarting && !modalOpen && !busy.apply) banner('', ''); }, 7000);
   }
 });
 
