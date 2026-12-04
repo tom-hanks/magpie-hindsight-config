@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>Hindsight</title>
+<style>
+  html,body{height:100%;margin:0}
+  body{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;
+       background:#16161a;color:#8e8e9a;
+       font:13px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+  .sp{width:18px;height:18px;border:2px solid #2e2e38;border-top-color:#7cc7ff;border-radius:50%;
+      animation:r .8s linear infinite}
+  @keyframes r{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+  <div class="sp"></div>
+  <div id="msg">正在连接本地服务…</div>
+  <script src="_magpie/bridge.js"></script>
+  <script src="boot.js"></script>
+</body>
+</html>

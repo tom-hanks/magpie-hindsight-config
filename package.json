@@ -1,0 +1,19 @@
+{
+  "name": "magpie-hindsight-config",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Configure Hindsight's LLM routing from inside magpie",
+  "magpie": {
+    "name": "Hindsight",
+    "icon": "assets/icon.svg",
+    "summary": "配置 Hindsight 记忆库的模型（主 + 备），改完一键重启 daemon",
+    "page": {
+      "title": "Hindsight",
+      "titles": { "zh": "Hindsight 模型", "zh-TW": "Hindsight 模型" },
+      "file": "page/index.html",
+      "icon": "assets/icon.svg",
+      "service": { "port": 3489 }
+    }
+  }
+}

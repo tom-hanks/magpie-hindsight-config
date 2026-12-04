@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hindsight</title>
+<style>
+  :root{
+    --bg:#16161a; --card:#1e1e24; --line:#2e2e38; --fg:#e6e6ea; --dim:#8e8e9a;
+    --accent:#7cc7ff; --warn:#ffb86b; --bad:#ff7b72; --ok:#5ddc8c;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:22px 24px 40px;background:var(--bg);color:var(--fg);
+       font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif}
+  h1{font-size:15px;font-weight:600;margin:0 0 2px}
+  .sub{color:var(--dim);font-size:12.5px;margin-bottom:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+  .row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .k{color:var(--dim);font-size:12.5px;min-width:74px}
+  .mono{font-family:var(--mono);font-size:12.5px}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:1px}
+  .dot.ok{background:var(--ok)} .dot.bad{background:var(--bad)} .dot.warn{background:var(--warn)}
+  .banner{border-radius:8px;padding:10px 13px;margin-bottom:12px;font-size:13px;display:none}
+  .banner.show{display:block}
+  .banner.warn{background:rgba(255,184,107,.1);border:1px solid rgba(255,184,107,.35);color:#ffd7a8}
+  .banner.err{background:rgba(255,123,114,.1);border:1px solid rgba(255,123,114,.35);color:#ffc3bf}
+  label{display:block;font-size:12.5px;color:var(--dim);margin:14px 0 6px}
+  select,input{width:100%;padding:8px 10px;border-radius:7px;border:1px solid var(--line);
+        background:#121216;color:var(--fg);font-family:var(--mono);font-size:12.5px}
+  select:focus,input:focus{outline:none;border-color:var(--accent)}
+  .btns{display:flex;gap:9px;margin-top:16px;flex-wrap:wrap}
+  button{padding:8px 15px;border-radius:7px;border:1px solid var(--line);background:#26262e;
+         color:var(--fg);font-size:13px;cursor:pointer;font-family:inherit}
+  button:hover:not(:disabled){border-color:var(--accent)}
+  button:disabled{opacity:.45;cursor:default}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#0d1014;font-weight:600}
+  button.danger{border-color:rgba(255,123,114,.5);color:#ffb3ad}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  pre{margin:8px 0 0;padding:10px;background:#121216;border-radius:7px;border:1px solid var(--line);
+      font-family:var(--mono);font-size:11.5px;color:#b9b9c6;white-space:pre-wrap;word-break:break-all;max-height:220px;overflow:auto}
+  .tag{font-size:11px;padding:1px 7px;border-radius:20px;border:1px solid var(--line);color:var(--dim)}
+  .tag.live{border-color:rgba(93,220,140,.4);color:#9de8bb}
+  .muted{color:var(--dim)}
+</style>
+</head>
+<body>
+<h1>Hindsight 模型配置</h1>
+<div class="sub">改的是 <span class="mono">~/.hindsight/profiles/hermes.env</span> 里的 Router 配置；改完点“应用”会重启 daemon 让它生效。</div>
+
+<div id="banner" class="banner"></div>
+
+<div class="card">
+  <div class="row"><span class="k">状态</span><span id="health"></span></div>
+  <div class="row" style="margin-top:6px"><span class="k">进程</span><span id="pid" class="mono muted">—</span></div>
+  <div class="row" style="margin-top:6px"><span class="k">配置文件</span><span id="mtime" class="mono muted">—</span></div>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <div class="row"><strong>主模型 default</strong><span class="tag live" id="liveTag">当前生效</span></div>
+    <div class="row" style="margin-top:8px"><span class="k">文件里</span><span id="fileModel" class="mono">—</span></div>
+    <div class="row" style="margin-top:4px"><span class="k">实际生效</span><span id="liveModel" class="mono muted">—</span></div>
+    <div class="row" style="margin-top:4px"><span class="k">端点</span><span id="apiBase" class="mono muted">—</span></div>
+    <label for="pick">改成</label>
+    <input id="pick" list="models" placeholder="auto/deepseek-v4.1-flash">
+    <datalist id="models"></datalist>
+    <div class="muted" style="font-size:11.5px;margin-top:6px" id="modelHint">正在加载 magpie 模型列表…</div>
+  </div>
+
+  <div class="card">
+    <div class="row"><strong>备份 backup</strong><span class="tag">降级用</span></div>
+    <div id="backupBody" class="mono muted" style="margin-top:8px;font-size:12.5px">—</div>
+    <div class="muted" style="font-size:11.5px;margin-top:10px">
+      备份不改。主模型（走 magpie）失败/冷却时由 litellm 自动切到它。它挂了就等于没有降级。
+    </div>
+  </div>
+</div>
+
+<div class="btns">
+  <button class="primary" id="apply" disabled>应用并重启 daemon</button>
+  <button id="test">测试抽取</button>
+  <button id="reload">刷新</button>
+</div>
+
+<pre id="out">就绪。</pre>
+
+<script>
+const $ = s => document.querySelector(s);
+const banner = (msg, kind) => {
+  const b = $('#banner');
+  if (!msg) { b.className = 'banner'; b.textContent = ''; return; }
+  b.className = 'banner show ' + (kind || 'warn');
+  b.textContent = msg;
+};
+let state = null, restarting = false;
+
+function fmtDate(s) {
+  if (!s) return '—';
+  const d = new Date(s);
+  return isNaN(d) ? s : d.toLocaleString('zh-CN', { hour12: false });
+}
+
+async function load() {
+  try {
+    const [st, mo] = await Promise.all([
+      fetch('/api/state').then(r => r.json()),
+      fetch('/api/models').then(r => r.json()).catch(e => ({ error: String(e) })),
+    ]);
+    state = st;
+
+    const h = st.daemon.health || {};
+    const healthy = h.status === 'healthy' && h.database === 'connected';
+    $('#health').innerHTML = `<span class="dot ${healthy ? 'ok' : (restarting ? 'warn' : 'bad')}"></span>` +
+      (healthy ? 'daemon 健康 · 数据库已连接' : (restarting ? '重启中…' : `异常：${h.status || 'unreachable'}`));
+    $('#pid').textContent = st.daemon.pid ? `PID ${st.daemon.pid} · ${st.daemon.startedAt || ''}` : '没有在监听 9177';
+    $('#mtime').textContent = st.file && st.file.mtime ? fmtDate(st.file.mtime) : (st.file && st.file.error) || '—';
+
+    const f = (st.file.members || []).find(x => x.name === 'default');
+    const l = st.live ? (st.live.members || []).find(x => x.name === 'default') : null;
+    $('#fileModel').textContent = f ? f.model : '—';
+    $('#liveModel').textContent = l ? l.model : '读不到进程环境（可能 JSON 带空格）';
+    $('#apiBase').textContent = f ? f.api_base : '—';
+    $('#liveTag').style.display = (l && f && l.model === f.model) ? '' : 'none';
+
+    const bk = (st.file.members || []).filter(x => x.name !== 'default');
+    $('#backupBody').innerHTML = bk.length
+      ? bk.map(x => `<div>${x.name} → ${x.model}<br><span class="muted">${x.api_base}</span></div>`).join('')
+      : '—';
+
+    if (st.pendingRestart) banner('配置文件已改，但 daemon 还在用旧值 —— 点“应用并重启”后才会生效。', 'warn');
+    else if (restarting && healthy) { banner('', ''); restarting = false; }
+    else if (!st.pendingRestart && !restarting) banner('', '');
+
+    if (!mo.error) {
+      const all = [...(mo.groups || []), ...(mo.autos || []), ...(mo.others || [])];
+      $('#models').innerHTML = all.map(id => `<option value="${id}"></option>`).join('');
+      $('#modelHint').textContent = `magpie 共 ${mo.total} 个模型（${(mo.autos||[]).length} auto · ${(mo.groups||[]).length} group）`;
+    } else {
+      $('#modelHint').textContent = '拉不到模型列表：' + mo.error;
+    }
+    $('#apply').disabled = !$('#pick').value.trim();
+    $('#test').disabled = !healthy;
+  } catch (e) {
+    banner('读取状态失败：' + e.message, 'err');
+  }
+}
+
+$('#pick').addEventListener('input', () => {
+  $('#apply').disabled = !$('#pick').value.trim() || restarting;
+});
+
+$('#apply').addEventListener('click', async () => {
+  const model = $('#pick').value.trim();
+  if (!model) return;
+  if (!confirm(`把 Hindsight 主模型改成：\n${model}\n\n会先备份 hermes.env，然后重启 daemon（约 40–60 秒，期间记忆写入暂停）。继续？`)) return;
+  $('#apply').disabled = true; restarting = true;
+  $('#out').textContent = '正在写入并重启…';
+  try {
+    const r = await fetch('/api/apply', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ model }),
+    }).then(r => r.json());
+    $('#out').textContent = JSON.stringify(r, null, 2);
+    if (r.ok) { banner('已写入，daemon 重启中… 本页会自动刷新状态。', 'warn'); pollUntilHealthy(); }
+    else banner('写入失败：' + r.error, 'err');
+  } catch (e) {
+    banner('请求失败：' + e.message, 'err');
+    restarting = false;
+  } finally {
+    $('#apply').disabled = false;
+  }
+});
+
+async function pollUntilHealthy() {
+  for (let i = 0; i < 45; i++) {
+    await new Promise(r => setTimeout(r, 2000));
+    await load();
+    if (state && state.daemon.health.status === 'healthy') {
+      banner('✓ daemon 已重启，配置生效。', 'warn');
+      restarting = false;
+      setTimeout(() => banner('', ''), 4000);
+      return;
+    }
+  }
+  banner('等了 90 秒还没起来，去看 ~/.hindsight/profiles/hermes.log。', 'err');
+  restarting = false;
+}
+
+$('#test').addEventListener('click', async () => {
+  $('#test').disabled = true;
+  $('#out').textContent = '测试中（会真调一次 LLM）…';
+  try {
+    const r = await fetch('/api/test', { method: 'POST' }).then(r => r.json());
+    $('#out').textContent = JSON.stringify(r, null, 2);
+  } catch (e) {
+    $('#out').textContent = '失败：' + e.message;
+  } finally { $('#test').disabled = false; }
+});
+
+$('#reload').addEventListener('click', load);
+load();
+setInterval(() => { if (!restarting) load(); }, 15000);
+</script>
+</body>
+</html>
