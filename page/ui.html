@@ -152,6 +152,7 @@
     <div class="row" style="margin-top:8px"><span class="k">文件里</span><span id="fileModel" class="mono">—</span></div>
     <div class="row" style="margin-top:4px"><span class="k">实际生效</span><span id="liveModel" class="mono muted">—</span></div>
     <div class="row" style="margin-top:4px"><span class="k">端点</span><span id="apiBase" class="mono muted">—</span></div>
+    <div id="groupBox" style="display:none;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)"></div>
     <label for="pick">待切换为 <span class="muted" style="font-weight:400">— 选完还要点下方按钮，才会真正写进配置</span></label>
     <div class="picker">
       <input id="pick" placeholder="搜「讯飞」「spark」「auto/」…" autocomplete="off" spellcheck="false">
@@ -443,6 +444,33 @@ async function load() {
     }
     $('#liveModel').textContent = l ? l.model : '读不到进程环境（可能 JSON 带空格）';
     $('#apiBase').textContent = f ? f.api_base : '—';
+
+    // --- 路由组展开：default 指向 magpie 的 group/xxx 时，列出组内成员 ---
+    const gb = $('#groupBox');
+    const grp = f && f.group;
+    if (grp) {
+      const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      gb.style.display = '';
+      gb.innerHTML =
+        '<div class="row" style="margin-bottom:5px">' +
+          '<span class="k">路由组</span>' +
+          '<span class="mono">' + esc(grp.id) + '</span>' +
+          '<span class="tag">' + esc(grp.routing || '—') + ' · stays ' + esc(grp.affinity || '—') + '</span>' +
+        '</div>' +
+        grp.members.map(mb =>
+          '<div class="row" style="margin-top:3px;align-items:baseline">' +
+            '<span class="tag">' + mb.order + '</span>' +
+            '<span>' + esc(mb.providerName) + '</span>' +
+            '<span class="mono muted" style="font-size:12px">' + esc(mb.model || mb.full) + '</span>' +
+          '</div>'
+        ).join('') +
+        '<div class="muted" style="font-size:11px;margin-top:6px">' +
+          '按顺序用：第 1 个失败或冷却才走下一个。改组内成员在 magpie 里改（magpie group set ' + esc(grp.id) + ' …），这里不用动，也不用重启。' +
+        '</div>';
+    } else {
+      gb.style.display = 'none';
+      gb.innerHTML = '';
+    }
 
     /* 重启中也算“待生效”：此时 live 读不到，不能因此显示“当前生效” */
     const drift = !!(restarting || (l && f && l.model !== f.model));
