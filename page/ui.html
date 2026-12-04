@@ -248,10 +248,34 @@ document.addEventListener('click', e => {
   if (!e.target.closest('.picker')) closeMenu();
 });
 
+let armed = false, armTimer = null;
+function disarmApply() {
+  armed = false;
+  clearTimeout(armTimer);
+  const b = $('#apply');
+  if (b && !restarting) {
+    b.textContent = '应用并重启 daemon';
+    b.classList.remove('danger');
+  }
+}
+
 $('#apply').addEventListener('click', async () => {
   const model = $('#pick').value.trim();
   if (!model) return;
-  if (!confirm('把 Hindsight 主模型改成：\n' + model + '\n\n会先备份 hermes.env，然后重启 daemon（约 40–60 秒，期间记忆写入暂停）。继续？')) return;
+
+  // magpie 的 page frame 是 sandbox="allow-scripts"，没有 allow-modals：
+  // window.confirm() 会被浏览器静默拦掉并直接返回 false，表现就是「点了没反应」。
+  // 所以不用 confirm，改成按钮两段式确认。
+  if (!armed) {
+    armed = true;
+    const b = $('#apply');
+    b.textContent = '确认重启？再点一次';
+    b.classList.add('danger');
+    banner('要改成 ' + model + '。会先备份 hermes.env，然后重启 daemon（约 40–60 秒，期间记忆写入暂停）。再点一次确认，或等 6 秒自动取消。', 'warn');
+    armTimer = setTimeout(disarmApply, 6000);
+    return;
+  }
+  disarmApply();
   $('#apply').disabled = true; restarting = true;
   $('#out').textContent = '正在写入并重启…';
   try {
@@ -267,6 +291,7 @@ $('#apply').addEventListener('click', async () => {
     restarting = false;
   } finally {
     $('#apply').disabled = false;
+    disarmApply();
   }
 });
 
